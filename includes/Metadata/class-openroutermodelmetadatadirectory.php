@@ -133,6 +133,44 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 	}
 
 	/**
+	 * Returns the identifiers this connector would offer from a raw listing.
+	 *
+	 * Diagnostics probes the provider directly so it can report an HTTP status and
+	 * a latency even when the AI Client path is failing, which is exactly when the
+	 * report is wanted. It still has to agree with the model picker about which of
+	 * those entries are actually offered, so that decision lives here, beside the
+	 * discovery it mirrors, rather than being written a second time.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array<int, mixed> $entries Raw model entries from the provider.
+	 * @return array<int, string> Identifiers the connector offers.
+	 */
+	public function offered_model_ids( array $entries ): array {
+		$offered = array();
+
+		foreach ( $entries as $entry ) {
+			if ( ! is_array( $entry ) ) {
+				continue;
+			}
+
+			$model_id = $this->extract_model_id( $entry );
+
+			if ( '' === $model_id || ! $this->is_usable( $entry ) ) {
+				continue;
+			}
+
+			if ( null === $this->build_model_metadata( $model_id, $entry ) ) {
+				continue;
+			}
+
+			$offered[] = $model_id;
+		}
+
+		return $offered;
+	}
+
+	/**
 	 * Reports whether the provider considers one listed model usable.
 	 *
 	 * Providers that publish deployment or lifecycle status use it to mark
@@ -146,6 +184,22 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 	private function is_usable( array $entry ): bool {
 		$healthy  = array( 'succeeded', 'active', 'live', 'ready', 'available', 'online' );
 		$statuses = array();
+
+		/*
+		 * Some listings carry a boolean rather than a status word. Groq publishes
+		 * "active" on every model and sets it false for one it has retired, which is
+		 * still returned by the catalogue and would otherwise be offered, and sort
+		 * ahead of the models that do work.
+		 */
+		if ( isset( $entry['active'] ) && is_bool( $entry['active'] ) && ! $entry['active'] ) {
+			return false;
+		}
+		if ( isset( $entry['available'] ) && is_bool( $entry['available'] ) && ! $entry['available'] ) {
+			return false;
+		}
+		if ( isset( $entry['deprecated'] ) && is_bool( $entry['deprecated'] ) && $entry['deprecated'] ) {
+			return false;
+		}
 
 		if ( isset( $entry['status'] ) && is_string( $entry['status'] ) ) {
 			$statuses[] = $entry['status'];
@@ -598,7 +652,15 @@ class OpenRouterModelMetadataDirectory extends AbstractApiBasedModelMetadataDire
 
 		if ( $features['structured'] ) {
 			$options[] = new SupportedOption( OptionEnum::outputMimeType(), array( 'text/plain', 'application/json' ) );
-			$options[] = new SupportedOption( OptionEnum::outputSchema() );
+
+			/*
+			 * JSON mode and a JSON schema are not the same thing. DeepSeek accepts
+			 * response_format json_object but has no json_schema, so a schema is only
+			 * offered where the provider can honour one.
+			 */
+			if ( OpenRouterProfile::supports( 'structured_schema' ) ) {
+				$options[] = new SupportedOption( OptionEnum::outputSchema() );
+			}
 		} else {
 			$options[] = new SupportedOption( OptionEnum::outputMimeType(), array( 'text/plain' ) );
 		}

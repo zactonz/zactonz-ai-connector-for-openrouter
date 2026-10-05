@@ -21,6 +21,7 @@ use Zactonz\AiConnectorForOpenRouter\Tests\Support\PassthroughAuthentication;
 class MetadataListingTest extends TestCase {
 
 	protected function setUp(): void {
+		zctz_test_reset_credentials();
 		$GLOBALS['zctz_test_options'] = array();
 	}
 
@@ -115,5 +116,48 @@ class MetadataListingTest extends TestCase {
 		}
 
 		$this->assertSame( array( 'aaa/alpha', 'mmm/middle', 'zzz/omega' ), $ids );
+	}
+
+	public function test_a_model_the_provider_marks_inactive_is_not_offered(): void {
+		$listing = array(
+			'data' => array(
+				array( 'id' => 'aaa/retired', 'active' => false ),
+				array( 'id' => 'bbb/working', 'active' => true ),
+			),
+		);
+
+		$ids = array();
+		foreach ( $this->directory( $listing )->listModelMetadata() as $model ) {
+			$ids[] = $model->getId();
+		}
+
+		$this->assertSame(
+			array( 'bbb/working' ),
+			$ids,
+			'A retired model sorts first alphabetically, which is the candidate the AI Client picks by default.'
+		);
+	}
+
+	public function test_unavailable_and_deprecated_models_are_not_offered(): void {
+		$listing = array(
+			'data' => array(
+				array( 'id' => 'aaa/gone', 'available' => false ),
+				array( 'id' => 'bbb/old', 'deprecated' => true ),
+				array( 'id' => 'ccc/fine' ),
+			),
+		);
+
+		$ids = array();
+		foreach ( $this->directory( $listing )->listModelMetadata() as $model ) {
+			$ids[] = $model->getId();
+		}
+
+		$this->assertSame( array( 'ccc/fine' ), $ids );
+	}
+
+	public function test_a_truthy_active_flag_keeps_the_model(): void {
+		$listing = array( 'data' => array( array( 'id' => 'aaa/live', 'active' => true ) ) );
+
+		$this->assertCount( 1, $this->directory( $listing )->listModelMetadata() );
 	}
 }

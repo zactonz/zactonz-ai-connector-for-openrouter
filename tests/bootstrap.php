@@ -475,4 +475,16 @@ function zctz_test_seed_settings( array $extra = array() ) {
 require dirname( __DIR__ ) . '/igniter.php';
 \Zactonz\AiConnectorForOpenRouter\zctz_load();
 
+$zctz_test_registry = \WordPress\AiClient\AiClient::defaultRegistry();
+if ( ! $zctz_test_registry->hasProvider( \Zactonz\AiConnectorForOpenRouter\Provider\OpenRouterProfile::id() ) ) {
+	$zctz_test_registry->registerProvider( \Zactonz\AiConnectorForOpenRouter\Provider\OpenRouterProvider::class );
+}
+
+function zctz_test_reset_credentials(): void {
+	\WordPress\AiClient\AiClient::defaultRegistry()->setProviderRequestAuthentication(
+		\Zactonz\AiConnectorForOpenRouter\Provider\OpenRouterProfile::id(),
+		new \WordPress\AiClient\Providers\Http\DTO\ApiKeyRequestAuthentication( '' )
+	);
+}
+
 require __DIR__ . '/support/FakeHttp.php';

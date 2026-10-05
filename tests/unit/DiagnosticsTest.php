@@ -6,12 +6,16 @@ namespace Zactonz\AiConnectorForOpenRouter\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 use Zactonz\AiConnectorForOpenRouter\Diagnostics\OpenRouterDiagnostics;
+use Zactonz\AiConnectorForOpenRouter\Metadata\OpenRouterModelMetadataDirectory;
+use Zactonz\AiConnectorForOpenRouter\Tests\Support\FakeHttpTransporter;
+use Zactonz\AiConnectorForOpenRouter\Tests\Support\PassthroughAuthentication;
 use Zactonz\AiConnectorForOpenRouter\Diagnostics\OpenRouterSiteHealth;
 use Zactonz\AiConnectorForOpenRouter\Settings\OpenRouterSettings;
 
 class DiagnosticsTest extends TestCase {
 
 	protected function setUp(): void {
+		zctz_test_reset_credentials();
 		$GLOBALS['zctz_test_options']        = array();
 		$GLOBALS['zctz_test_http_responses'] = array();
 		$GLOBALS['zctz_test_http_requests']  = array();
@@ -44,6 +48,23 @@ class DiagnosticsTest extends TestCase {
 		$report = ( new OpenRouterDiagnostics() )->run();
 
 		$this->assertStringNotContainsString( 'zctz-test-key', (string) wp_json_encode( $report ) );
+	}
+
+	public function test_the_report_counts_the_models_the_connector_offers(): void {
+		zctz_test_seed_settings();
+		$listing = json_decode( (string) file_get_contents( dirname( __DIR__ ) . '/fixtures/models.json' ), true );
+
+		$directory = new OpenRouterModelMetadataDirectory();
+		$directory->setHttpTransporter( new FakeHttpTransporter( array( FakeHttpTransporter::json( $listing ) ) ) );
+		$directory->setRequestAuthentication( new PassthroughAuthentication() );
+		$offered = count( $directory->listModelMetadata() );
+
+		zctz_test_queue_http_response( $listing, 200 );
+		$report = ( new OpenRouterDiagnostics() )->run();
+
+		// A provider lists models this connector cannot serve. Reporting the raw
+		// total would contradict the model picker the admin is looking at.
+		$this->assertSame( $offered, $report['modelCount'] );
 	}
 
 	public function test_a_default_missing_from_the_listing_is_flagged(): void {

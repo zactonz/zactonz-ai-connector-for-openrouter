@@ -43,7 +43,7 @@ class OpenRouterTextGenerationModel extends AbstractOpenAiCompatibleTextGenerati
 	 * @return array<string, mixed> The response format parameter.
 	 */
 	protected function prepareResponseFormatParam( ?array $output_schema ): array { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid
-		if ( is_array( $output_schema ) ) {
+		if ( is_array( $output_schema ) && OpenRouterProfile::supports( 'structured_schema' ) ) {
 			return array(
 				'type'        => 'json_schema',
 				'json_schema' => array(
@@ -426,14 +426,19 @@ class OpenRouterTextGenerationModel extends AbstractOpenAiCompatibleTextGenerati
 			)
 		);
 
-		$on_event(
-			array(
-				'type'         => 'done',
-				'cancelled'    => $state['cancelled'],
-				'finishReason' => $finish_reason,
-				'usage'        => $state['usage'],
-			)
-		);
+		try {
+			$on_event(
+				array(
+					'type'         => 'done',
+					'cancelled'    => $state['cancelled'],
+					'finishReason' => $finish_reason,
+					'usage'        => $state['usage'],
+				)
+			);
+		} catch ( \Throwable $e ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception text is not rendered directly.
+			throw new RuntimeException( 'The stream callback failed: ' . $e->getMessage(), 0, $e );
+		}
 
 		return $result;
 	}

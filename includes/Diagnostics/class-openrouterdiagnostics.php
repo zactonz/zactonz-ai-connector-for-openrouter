@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use Zactonz\AiConnectorForOpenRouter\Metadata\OpenRouterModelMetadataDirectory;
 use Zactonz\AiConnectorForOpenRouter\Provider\OpenRouterProfile;
 use Zactonz\AiConnectorForOpenRouter\Settings\OpenRouterSettings;
 use WordPress\AiClient\AiClient;
@@ -93,18 +94,13 @@ class OpenRouterDiagnostics {
 			}
 		}
 
-		$model_ids = array();
-		foreach ( $entries as $entry ) {
-			if ( ! is_array( $entry ) ) {
-				continue;
-			}
-			foreach ( array( 'id', 'model', 'name', 'modelId' ) as $key ) {
-				if ( isset( $entry[ $key ] ) && is_string( $entry[ $key ] ) && '' !== $entry[ $key ] ) {
-					$model_ids[] = $entry[ $key ];
-					break;
-				}
-			}
-		}
+		/*
+		 * Count what the connector offers, not what the provider listed. A provider
+		 * lists models this connector cannot serve - speech, moderation, rerank -
+		 * and reporting the raw total tells an admin a number the model picker
+		 * contradicts, and lets a default that was filtered out pass as present.
+		 */
+		$model_ids = ( new OpenRouterModelMetadataDirectory() )->offered_model_ids( $entries );
 
 		return $this->report( true, $endpoint, $status, $latency, $model_ids, '' );
 	}

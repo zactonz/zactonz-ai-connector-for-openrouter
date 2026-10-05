@@ -33,7 +33,31 @@ class OpenRouterProfile {
 	public static function data(): array {
 		// phpcs:disable PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- Provider addresses registered with the WordPress AI Client, not a direct integration.
 		return array(
+			'releases'          => array(
+				array(
+					'version' => '1.0.1',
+					'date'    => '2026-10-05',
+					'notice'  => 'Corrects the feature list and stops a model the provider has retired being offered, or chosen as the default.',
+					'changes' => array(
+						'Fixed the feature list promising request timeouts for embeddings and images. This connector offers neither, and only the text timeout exists.',
+						'Fixed a model the provider marks inactive being offered, and sorted ahead of the rest, so a site with no default set could pick one that no longer serves traffic.',
+						'Fixed a callback that throws on the final stream event escaping raw instead of the wrapped error every other path reports.',
+						'Changed the model discovery wording, which claimed capabilities are read from the provider rather than guessed. Where a provider publishes no per-model capability data the connector falls back to inference, so the claim was not true everywhere.',
+						'Fixed the model-discovery answer in the FAQ, which described capability detection for embeddings this connector does not offer, and repeated the discovery claim corrected above.',
+						'Fixed the settings screen reporting no saved API key, and hiding the control that removes it, on a site where AI support is switched off. The key is read back from the AI Client, which WordPress only populates while it is wiring connectors.',
+					),
+				),
+				array(
+					'version' => '1.0.0',
+					'date'    => '2026-09-17',
+					'notice'  => 'Initial release.',
+					'changes' => array(
+						'initial',
+					),
+				),
+			),
 			'name'              => 'OpenRouter',
+			'article'           => 'An',
 			'class'             => 'OpenRouter',
 			'provider_id'       => 'openrouter',
 			'menu_title'        => 'OpenRouter',
@@ -52,13 +76,14 @@ class OpenRouterProfile {
 			'summary'           => 'OpenRouter is a routing gateway that exposes hundreds of models from dozens of labs behind one OpenAI-compatible API and one bill. This connector brings that catalogue into WordPress: every model your key can reach is discovered automatically, with vision, tool calling, and structured output detected per model from the OpenRouter catalogue rather than guessed.',
 			'tags'              => 'connector, openrouter, ai, ai-client, llm',
 			'capabilities'      => array(
-				'text'       => true,
-				'vision'     => true,
-				'tools'      => true,
-				'structured' => true,
-				'embedding'  => false,
-				'image'      => false,
-				'reasoning'  => true,
+				'text'              => true,
+				'vision'            => true,
+				'tools'             => true,
+				'structured'        => true,
+				'structured_schema' => true,
+				'embedding'         => false,
+				'image'             => false,
+				'reasoning'         => true,
 			),
 			'extra_headers'     => array(
 				'HTTP-Referer' => '{site_url}',

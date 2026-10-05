@@ -13,6 +13,7 @@ use Zactonz\AiConnectorForOpenRouter\Tests\Support\PassthroughAuthentication;
 class MetadataDirectoryTest extends TestCase {
 
 	protected function setUp(): void {
+		zctz_test_reset_credentials();
 		$GLOBALS['zctz_test_options'] = array();
 	}
 
@@ -146,7 +147,6 @@ class MetadataDirectoryTest extends TestCase {
 
 		$this->assertSame( $preferred, $models[0]->getId() );
 	}
-
 
 
 

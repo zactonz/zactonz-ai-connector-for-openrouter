@@ -25,6 +25,7 @@ class StreamingTest extends TestCase {
 	private $port = 0;
 
 	protected function setUp(): void {
+		zctz_test_reset_credentials();
 		if ( ! function_exists( 'curl_init' ) || ! function_exists( 'proc_open' ) ) {
 			$this->markTestSkipped( 'cURL and proc_open are required for the streaming integration test.' );
 		}
@@ -200,5 +201,19 @@ class StreamingTest extends TestCase {
 		);
 
 		$this->assertSame( '{"include_usage":true}', $result->toText() );
+	}
+
+	public function test_a_callback_failure_on_the_done_event_is_reported(): void {
+		$this->expectException( \WordPress\AiClient\Common\Exception\RuntimeException::class );
+		$this->expectExceptionMessage( 'The stream callback failed' );
+
+		$this->model( 'stream-model' )->generateStreamResult(
+			$this->prompt(),
+			static function ( array $event ): void {
+				if ( 'done' === $event['type'] ) {
+					throw new \LogicException( 'boom' );
+				}
+			}
+		);
 	}
 }
