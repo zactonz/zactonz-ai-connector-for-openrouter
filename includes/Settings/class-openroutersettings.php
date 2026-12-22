@@ -1227,7 +1227,7 @@ class OpenRouterSettings {
 	 * the question the settings screen actually asks, without reading the
 	 * credential out of the option.
 	 *
-	 * @since 1.0.2
+	 * @since 1.0.1
 	 *
 	 * @return bool True when a key is stored.
 	 */

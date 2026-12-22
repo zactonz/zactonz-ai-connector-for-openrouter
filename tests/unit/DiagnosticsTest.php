@@ -31,7 +31,7 @@ class DiagnosticsTest extends TestCase {
 
 	public function test_a_successful_listing_is_summarized(): void {
 		zctz_test_seed_settings();
-		zctz_test_queue_http_response( json_decode( (string) file_get_contents( dirname( __DIR__ ) . '/fixtures/models.json' ), true ), 200 );
+		zctz_test_queue_model_listings();
 
 		$report = ( new OpenRouterDiagnostics() )->run();
 

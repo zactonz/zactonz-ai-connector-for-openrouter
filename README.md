@@ -5,16 +5,16 @@
 [![License: GPL v2 or later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
 [![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777bb4?logo=php)](composer.json)
 
-Adds an OpenRouter connector to Settings > Connectors for the WordPress AI Client, with access to hundreds of routed models.
+Adds an OpenRouter connector to Settings > Connectors for the WordPress AI Client: hundreds of models for text and image generation.
 
-OpenRouter is a routing gateway that exposes hundreds of models from dozens of labs behind one OpenAI-compatible API and one bill. This connector brings that catalogue into WordPress: every model your key can reach is discovered automatically, with vision, tool calling, and structured output detected per model from the OpenRouter catalogue rather than guessed.
+OpenRouter is a routing gateway that exposes hundreds of models from dozens of labs behind one OpenAI-compatible API and one bill. This connector brings that catalogue into WordPress: every model your key can reach is discovered automatically, with vision, tool calling, structured output, and image generation detected per model from the OpenRouter catalogue rather than guessed.
 
 WordPress 7.0 introduced the AI Client and a **Settings > Connectors** screen where
 every provider's credentials live in one place. Core ships OpenAI, Anthropic and
 Google. This plugin adds OpenRouter to that same screen, so anything built on
 `wp_ai_client_prompt()` can use it without knowing anything about this plugin.
 
-Version 1.0.2 · Developer: [Zactonz Technologies](https://zactonz.com/)
+Version 1.1.0 · Developer: [Zactonz Technologies](https://zactonz.com/)
 
 **Documentation:** [developers.zactonz.com](https://developers.zactonz.com/wordpress/plugins/zactonz-ai-connector-for-openrouter/) ·
 [Releases](https://github.com/zactonz/zactonz-ai-connector-for-openrouter/releases) ·
@@ -85,6 +85,44 @@ $result = $model->generateTextResult(
 );
 ```
 
+### Images
+
+Ask for an image the same way. The request goes to the default image model. While none
+is set, it goes to the first recommended model that can serve it:
+
+```php
+$image = wp_ai_client_prompt( 'A lighthouse at dusk, in watercolor' )
+	->using_provider( 'openrouter' )
+	->as_output_media_aspect_ratio( '16:9' )
+	->generate_image();
+
+if ( ! is_wp_error( $image ) ) {
+	$data = base64_decode( $image->getBase64Data() ); // $image->getMimeType() names the type.
+}
+```
+
+To edit a picture, or have the model work from one, add it to the prompt with
+`->with_file( $url_or_data_uri )`. Anything else a model takes, such as `resolution`,
+`quality`, `background` or `seed`, goes in as a custom option:
+
+```php
+use WordPress\AiClient\Providers\Models\DTO\ModelConfig;
+
+$config = new ModelConfig();
+$config->setCustomOption( 'resolution', '2K' );
+
+$image = wp_ai_client_prompt( 'A lighthouse at dusk, in watercolor' )
+	->using_provider( 'openrouter' )
+	->using_model_config( $config )
+	->generate_image();
+```
+
+OpenRouter's [image generation guide](https://openrouter.ai/docs/guides/overview/multimodal/image-generation)
+lists the fields.
+
+If you ask for a remote file instead of the image data, OpenRouter returns a link that
+expires after 24 hours. Download the image rather than storing the link.
+
 ### Streaming
 
 The AI Client has no provider-neutral streaming contract yet, so the text model
@@ -127,11 +165,9 @@ through the same parser: every event still arrives, just at once.
 
 ## Model discovery
 
-Models are listed from the OpenRouter catalogue your API key can reach.
+Models are listed from the OpenRouter catalogue your API key can reach. Image models come from its separate image catalogue, which also says which aspect ratios, file formats and reference images each one accepts. Models that only OpenRouter's batch API serves, and image models that return SVG or take no prompt, are left out.
 
-Capabilities are read from the provider's own model listing rather than guessed. A
-model is advertised as vision, tool-calling, structured-output or embedding capable
-only when the provider reports it, which keeps the WordPress model picker honest.
+Each model is offered as vision, tool-calling, structured-output or image-generation capable according to what OpenRouter publishes about it, and the connector falls back to the model identifier only where OpenRouter publishes nothing.
 
 ## Diagnostics
 
@@ -148,7 +184,7 @@ composer lint
 ```
 
 `composer lint` runs PHP_CodeSniffer against the WordPress standards, PHPStan at
-level 6, and the PHPUnit suite.
+level 8, and the PHPUnit suite.
 
 ## Changelog
 

@@ -1,20 +1,20 @@
 === Zactonz AI Connector for OpenRouter ===
 Contributors:      zactonz
-Tags:              connector, openrouter, ai, ai-client, llm
+Tags:              connector, openrouter, ai, ai-client, image-generation
 Requires at least: 7.0
 Tested up to:      7.2
-Stable tag:        1.0.2
+Stable tag:        1.1.0
 Requires PHP:      7.4
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
-Adds an OpenRouter connector to Settings > Connectors for the WordPress AI Client, with access to hundreds of routed models.
+Adds an OpenRouter connector to Settings > Connectors for the WordPress AI Client: hundreds of models for text and image generation.
 
 == Description ==
 
 This plugin by [Zactonz Technologies](https://zactonz.com/) adds [OpenRouter](https://openrouter.ai/) as an AI provider for the WordPress AI Client. It is built for the WordPress **Settings > Connectors** screen and for the plugin directory connector search, so a site owner who needs OpenRouter can find it, install it, paste a key, and have every AI feature in WordPress start using it.
 
-OpenRouter is a routing gateway that exposes hundreds of models from dozens of labs behind one OpenAI-compatible API and one bill. This connector brings that catalogue into WordPress: every model your key can reach is discovered automatically, with vision, tool calling, and structured output detected per model from the OpenRouter catalogue rather than guessed.
+OpenRouter is a routing gateway that exposes hundreds of models from dozens of labs behind one OpenAI-compatible API and one bill. This connector brings that catalogue into WordPress: every model your key can reach is discovered automatically, with vision, tool calling, structured output, and image generation detected per model from the OpenRouter catalogue rather than guessed.
 
 **Disclaimer:** this connector is developed by Zactonz Technologies and is not affiliated with, endorsed by, or sponsored by OpenRouter. OpenRouter is a trademark of OpenRouter, Inc.
 
@@ -26,9 +26,10 @@ OpenRouter is a routing gateway that exposes hundreds of models from dozens of l
 * Vision input on models that accept images
 * Tool calling on models that report function support
 * Structured output with a JSON schema on models that support it
+* Image generation and editing with the image models OpenRouter lists, in the aspect ratios and file formats each one accepts
 * Reasoning effort control for the default text model
 * Cancellable server-sent event streaming for content, reasoning, and tool-call chunks
-* A configurable request timeout for text generation
+* Configurable request timeouts for text and images
 * API key supplied by a PHP constant or an environment variable instead of the database
 * An API base URL override for a proxy or gateway, within the hosts and ports WordPress permits outbound requests to
 * Redacted diagnostics and a WordPress Site Health connectivity test
@@ -43,7 +44,7 @@ OpenRouter is a routing gateway that exposes hundreds of models from dozens of l
 
 This plugin sends requests to OpenRouter, a third-party service, and does nothing without it. Requests go to the OpenRouter API at `https://openrouter.ai/api/v1`, or to the API base URL you set in the connector settings.
 
-**What is sent and when:** the API key you configure, and the prompts, images, tool definitions and generation settings that a WordPress AI feature passes to the AI Client, each time such a feature runs a request through this connector. The connector also requests the model catalogue when its settings screen loads, when a WordPress AI feature asks which models are available, and when you run diagnostics or the Site Health test. It also sends your site URL and site name in the HTTP-Referer and X-Title headers OpenRouter uses for attribution, so requests appear under your site in the OpenRouter activity view. No other data is sent.
+**What is sent and when:** the API key you configure, and the prompts, images, tool definitions and generation settings that a WordPress AI feature passes to the AI Client, each time such a feature runs a request through this connector. The connector also requests the model catalogue when its settings screen loads, when a WordPress AI feature asks which models are available, and when you run diagnostics or the Site Health test. It also sends your site URL and site name in the HTTP-Referer and X-Title headers OpenRouter uses for attribution, so requests appear under your site in the OpenRouter activity view. OpenRouter keeps its image models in a second catalogue, which is requested at the same times. No other data is sent.
 
 **Service provider:** OpenRouter ([terms of service](https://openrouter.ai/terms), [privacy policy](https://openrouter.ai/privacy)).
 
@@ -66,7 +67,7 @@ Yes. Define `OPENROUTER_API_KEY` in `wp-config.php`, or set an environment varia
 
 = Which models will I see? =
 
-Models are listed from the OpenRouter catalogue your API key can reach. Each model is offered as vision, tool-calling or structured-output capable according to what OpenRouter publishes about it, and the connector falls back to the model identifier only where OpenRouter publishes nothing.
+Models are listed from the OpenRouter catalogue your API key can reach. Image models come from its separate image catalogue, which also says which aspect ratios, file formats and reference images each one accepts. Models that only OpenRouter's batch API serves, and image models that return SVG or take no prompt, are left out. Each model is offered as vision, tool-calling, structured-output or image-generation capable according to what OpenRouter publishes about it, and the connector falls back to the model identifier only where OpenRouter publishes nothing.
 
 = Does this replace the connectors in WordPress core? =
 
@@ -77,6 +78,15 @@ No. WordPress core ships its own connectors. This plugin adds OpenRouter alongsi
 No. The key is stored in its own option, is never rendered back into the settings screen, and is excluded from the diagnostics report and from Site Health debug information.
 
 == Changelog ==
+
+= 1.1.0 =
+
+* Added image generation. Any WordPress feature that asks the AI Client for a picture can now use the models in OpenRouter's image catalogue, and can pass along images for the model to edit or work from.
+* Added the aspect ratios, orientations, file formats and number of images each model accepts, so a request goes to a model that can serve it.
+* Added a default image model and an image timeout to the settings screen.
+* Added the image catalogue to the diagnostics and the Site Health test. Text models keep working when it cannot be read.
+* Fixed batch-only models being offered. OpenRouter lists a discounted :batch copy of many models that only its batch API serves, so WordPress could never get an answer from one.
+* Fixed the settings screen guessing what each model can do on a site with a persistent object cache, such as Redis. The details are read from the OpenRouter catalogue there too.
 
 = 1.0.2 =
 
@@ -107,6 +117,10 @@ No. The key is stored in its own option, is never rendered back into the setting
 * Supports an API key supplied by a PHP constant or an environment variable.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+
+Adds image generation and editing with the image models OpenRouter lists, and stops batch-only models, which cannot answer a request from WordPress, being offered.
 
 = 1.0.2 =
 

@@ -11,16 +11,22 @@ $zctz_ai_client_path = getenv( 'ZCTZ_AI_CLIENT_PATH' );
 if ( is_string( $zctz_ai_client_path ) && is_dir( $zctz_ai_client_path . '/src' ) ) {
 	spl_autoload_register(
 		static function ( $class_name ) use ( $zctz_ai_client_path ) {
-			$prefix = 'WordPress\\AiClient\\';
-			if ( 0 !== strpos( $class_name, $prefix ) ) {
-				return;
-			}
+			$folders = array(
+				'WordPress\\AiClient\\'             => '/src/',
+				'WordPress\\AiClientDependencies\\' => '/third-party/',
+			);
 
-			$relative = substr( $class_name, strlen( $prefix ) );
-			$file     = $zctz_ai_client_path . '/src/' . str_replace( '\\', '/', $relative ) . '.php';
+			foreach ( $folders as $prefix => $folder ) {
+				if ( 0 !== strpos( $class_name, $prefix ) ) {
+					continue;
+				}
 
-			if ( is_readable( $file ) ) {
-				require_once $file;
+				$relative = substr( $class_name, strlen( $prefix ) );
+				$file     = $zctz_ai_client_path . $folder . str_replace( '\\', '/', $relative ) . '.php';
+
+				if ( is_readable( $file ) ) {
+					require_once $file;
+				}
 			}
 		},
 		true,
@@ -143,6 +149,24 @@ function update_option( $name, $value, $autoload = null ) {
 function delete_option( $name ) {
 	unset( $GLOBALS['zctz_test_options'][ $name ] );
 	return true;
+}
+
+/*
+ * Transients live among the options, as they do on a site without an object cache, so a
+ * test that resets the options starts without any.
+ */
+function get_transient( $name ) {
+	return get_option( '_transient_' . $name );
+}
+
+function set_transient( $name, $value, $expiration = 0 ) {
+	update_option( '_transient_timeout_' . $name, $expiration );
+	return update_option( '_transient_' . $name, $value );
+}
+
+function delete_transient( $name ) {
+	delete_option( '_transient_timeout_' . $name );
+	return delete_option( '_transient_' . $name );
 }
 
 function add_action( $hook, $callback, $priority = 10, $accepted_args = 1 ) {
@@ -357,6 +381,20 @@ function zctz_test_queue_http_response( $body, $code = 200 ) {
 		'response' => array( 'code' => $code ),
 		'body'     => is_string( $body ) ? $body : (string) json_encode( $body ),
 	);
+}
+
+/**
+ * Queues every catalogue a diagnostics run reads: one for most providers, two for a
+ * provider that lists its image models separately.
+ */
+function zctz_test_queue_model_listings() {
+	foreach ( array( 'models.json', 'image-models.json' ) as $fixture ) {
+		$path = __DIR__ . '/fixtures/' . $fixture;
+
+		if ( is_file( $path ) ) {
+			zctz_test_queue_http_response( (string) file_get_contents( $path ) );
+		}
+	}
 }
 
 /**

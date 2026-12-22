@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 - 2026-12-22
+
+- Added image generation. Any WordPress feature that asks the AI Client for a picture can now use the models in OpenRouter's image catalogue, and can pass along images for the model to edit or work from.
+- Added the aspect ratios, orientations, file formats and number of images each model accepts, so a request goes to a model that can serve it.
+- Added a default image model and an image timeout to the settings screen.
+- Added the image catalogue to the diagnostics and the Site Health test. Text models keep working when it cannot be read.
+- Fixed batch-only models being offered. OpenRouter lists a discounted :batch copy of many models that only its batch API serves, so WordPress could never get an answer from one.
+- Fixed the settings screen guessing what each model can do on a site with a persistent object cache, such as Redis. The details are read from the OpenRouter catalogue there too.
+
 ## 1.0.2 - 2026-10-29
 
 - Fixed a reply arriving empty when the provider answers with a list of content chunks rather than a single string, which the AI Client's parser does not read. The chunks were being dropped, so the request looked successful and returned nothing.

@@ -2,10 +2,10 @@
 /**
  * Plugin Name:       Zactonz AI Connector for OpenRouter
  * Plugin URI:        https://developers.zactonz.com/wordpress/plugins/zactonz-ai-connector-for-openrouter/
- * Description:       Adds an OpenRouter connector to Settings > Connectors for the WordPress AI Client, with access to hundreds of routed models.
+ * Description:       Adds an OpenRouter connector to Settings > Connectors for the WordPress AI Client: hundreds of models for text and image generation.
  * Requires at least: 7.0
  * Requires PHP:      7.4
- * Version:           1.0.2
+ * Version:           1.1.0
  * Author:            Zactonz Technologies
  * Author URI:        https://zactonz.com/
  * License:           GPL-2.0-or-later
@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 define( 'ZCTZ_OPENROUTER_MIN_PHP_VERSION', '7.4' );
 define( 'ZCTZ_OPENROUTER_MIN_WP_VERSION', '7.0' );
-define( 'ZCTZ_OPENROUTER_VERSION', '1.0.2' );
+define( 'ZCTZ_OPENROUTER_VERSION', '1.1.0' );
 define( 'ZCTZ_OPENROUTER_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ZCTZ_OPENROUTER_PLUGIN_FILE', __FILE__ );
 

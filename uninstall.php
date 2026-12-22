@@ -27,3 +27,5 @@ foreach ( $zctz_openrouter_options as $zctz_openrouter_option ) {
 		delete_site_option( $zctz_openrouter_option );
 	}
 }
+
+delete_transient( 'zctz_openrouter_image_models' );
